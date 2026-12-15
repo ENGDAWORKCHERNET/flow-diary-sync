@@ -8,7 +8,7 @@ import { usePageViewTracking } from '@/hooks/usePageViewTracking';
 import { useClassReminders } from '@/hooks/useClassReminders';
 import AttendancePrompt from '@/components/StudyFlow/AttendancePrompt';
 import BackupModal from '@/components/StudyFlow/BackupModal';
-import { Home, CalendarDays, ListChecks, ClipboardCheck, Plus, Download, StickyNote, Infinity as InfinityIcon, ArrowLeftRight } from 'lucide-react';
+import { Home, CalendarDays, ListChecks, ClipboardCheck, Plus, Download, StickyNote, Infinity as InfinityIcon, ArrowLeftRight, Snowflake } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -124,8 +124,24 @@ export default function Index() {
     <div className="app-bg">
       {/* Top Bar */}
       <header className="sticky top-0 z-40 px-4 pt-3 pb-2 flex items-center justify-between">
-        <h1 className="text-lg font-bold font-display tracking-tight">
-          Study<span className="text-primary">Flow</span>
+        <h1 className="text-lg font-bold font-display tracking-tight relative inline-flex items-center gap-1.5 pt-1">
+          <span className="relative inline-block">
+            {/* Festive Santa Hat perched on the S */}
+            <svg
+              viewBox="0 0 32 32"
+              aria-hidden="true"
+              className="w-5 h-5 absolute -top-2.5 -left-2 -rotate-12 pointer-events-none drop-shadow-sm"
+            >
+              <path
+                d="M7 21 C8 13, 13 7, 22 6 C25 6, 27 8, 25 11 C23 11, 21 12, 20 14 L22 21 Z"
+                fill="#e11d48"
+              />
+              <circle cx="25.5" cy="9.5" r="3" fill="#ffffff" />
+              <rect x="4.5" y="19" width="19" height="5" rx="2.5" fill="#ffffff" />
+            </svg>
+            Study<span className="text-primary">Flow</span>
+          </span>
+          <Snowflake className="w-3.5 h-3.5 text-sky-400 animate-pulse" aria-hidden="true" />
         </h1>
         <div className="flex items-center gap-2">
           {!isStandalone && (
