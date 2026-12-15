@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { createBackup, serializeBackup, parseBackup, restoreBackup } from '@/lib/backup';
+import { createBackup, serializeBackup, serializeBackupCode, parseBackup, restoreBackup } from '@/lib/backup';
 import { loadSchedule, saveSchedule, loadTasks, saveTasks, type ClassSession, type Task } from '@/lib/data';
 import {
   loadAttendanceRecords,
@@ -85,5 +85,32 @@ describe('StudyFlow Backup & Restore', () => {
     expect(() => parseBackup(JSON.stringify({ app: 'OtherApp', data: {} }))).toThrow(
       /not a StudyFlow backup/i
     );
+  });
+
+  it('parses chat-safe backup codes (even with line wraps) and smart-quoted JSON from Telegram', () => {
+    saveTasks([
+      {
+        id: 'n1',
+        title: 'Emoji & Unicode Note 📝',
+        description: 'Pass: café123',
+        priority: 'low',
+        subject: 'Passwords',
+        kind: 'note',
+        completed: false,
+        createdAt: '2026-12-15T10:00:00Z',
+      },
+    ]);
+
+    const code = serializeBackupCode(createBackup());
+    // Simulate Telegram line-wrapping the code across lines
+    const wrappedCode = code.slice(0, 40) + '\n' + code.slice(40, 80) + '  \n' + code.slice(80);
+    const parsedFromCode = parseBackup(wrappedCode);
+    expect(parsedFromCode.data.tasks[0].title).toBe('Emoji & Unicode Note 📝');
+
+    // Simulate Telegram converting straight quotes to curly quotes
+    const rawJson = serializeBackup(createBackup());
+    const mangledJson = rawJson.replace(/"/g, '“');
+    const parsedFromMangled = parseBackup(mangledJson);
+    expect(parsedFromMangled.data.tasks[0].description).toBe('Pass: café123');
   });
 });

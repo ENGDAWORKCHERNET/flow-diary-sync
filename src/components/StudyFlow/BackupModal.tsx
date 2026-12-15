@@ -4,7 +4,7 @@ import {
   downloadBackupFile,
   parseBackup,
   restoreBackup,
-  serializeBackup,
+  serializeBackupCode,
   type StudyFlowBackup,
 } from '@/lib/backup';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -49,10 +49,10 @@ export default function BackupModal({ open, onOpenChange }: BackupModalProps) {
 
   const handleCopyText = async () => {
     try {
-      await navigator.clipboard.writeText(serializeBackup(currentSnapshot));
+      await navigator.clipboard.writeText(serializeBackupCode(currentSnapshot));
       setCopied(true);
-      toast.success('Backup copied to clipboard', {
-        description: 'Paste it in Saved Messages or email, then import on your other device.',
+      toast.success('Backup code copied', {
+        description: 'Paste it in Telegram/WhatsApp or notes, then paste it into your other device.',
       });
       setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -198,7 +198,7 @@ export default function BackupModal({ open, onOpenChange }: BackupModalProps) {
                 <Textarea
                   value={pasteText}
                   onChange={e => setPasteText(e.target.value)}
-                  placeholder='Paste your StudyFlow backup JSON here...'
+                  placeholder='Paste your StudyFlow backup code or JSON here...'
                   rows={4}
                   className="rounded-xl text-xs font-mono resize-none"
                 />

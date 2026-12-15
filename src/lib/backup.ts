@@ -59,17 +59,87 @@ export function createBackup(): StudyFlowBackup {
   };
 }
 
+const BACKUP_CODE_PREFIX = 'STUDYFLOW_BACKUP_V1:';
+
+function utf8ToBase64(str: string): string {
+  const bytes = new TextEncoder().encode(str);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary);
+}
+
+function base64ToUtf8(b64: string): string {
+  const binary = atob(b64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new TextDecoder().decode(bytes);
+}
+
 export function serializeBackup(backup: StudyFlowBackup): string {
   return JSON.stringify(backup, null, 2);
 }
 
-/** Parse and validate a StudyFlow backup JSON string. */
+/**
+ * Create a compact, chat-safe backup string (no quotes or newlines)
+ * so Telegram / WhatsApp / SMS never mangle it.
+ */
+export function serializeBackupCode(backup: StudyFlowBackup = createBackup()): string {
+  return `${BACKUP_CODE_PREFIX}${utf8ToBase64(JSON.stringify(backup))}`;
+}
+
+function sanitizePastedJson(input: string): string {
+  let text = input
+    .replace(/^\uFEFF/, '')
+    .replace(/[\u200B-\u200D\uFEFF]/g, '')
+    .replace(/\u00A0/g, ' ')
+    .trim();
+
+  // Strip markdown code fences if present
+  text = text.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+
+  // Normalize curly/smart quotes from messaging apps
+  text = text.replace(/[\u201C\u201D\u201E\u201F]/g, '"').replace(/[\u2018\u2019]/g, "'");
+
+  // Trim any stray prefix/suffix around the outer JSON object
+  const firstBrace = text.indexOf('{');
+  const lastBrace = text.lastIndexOf('}');
+  if (firstBrace !== -1 && lastBrace > firstBrace) {
+    text = text.slice(firstBrace, lastBrace + 1);
+  }
+
+  return text;
+}
+
+/** Parse and validate either a StudyFlow JSON backup or a compact backup code. */
 export function parseBackup(raw: string): StudyFlowBackup {
+  const trimmed = raw.trim();
+  let jsonText = trimmed;
+
+  const prefixIdx = trimmed.indexOf(BACKUP_CODE_PREFIX);
+  if (prefixIdx !== -1) {
+    try {
+      const encoded = trimmed
+        .slice(prefixIdx + BACKUP_CODE_PREFIX.length)
+        .replace(/\s+/g, '');
+      jsonText = base64ToUtf8(encoded);
+    } catch {
+      throw new Error('Invalid StudyFlow backup code. Make sure the entire code was copied.');
+    }
+  }
+
   let parsed: unknown;
   try {
-    parsed = JSON.parse(raw);
+    parsed = JSON.parse(jsonText);
   } catch {
-    throw new Error('Invalid file format. Please choose a valid StudyFlow JSON backup.');
+    try {
+      parsed = JSON.parse(sanitizePastedJson(jsonText));
+    } catch {
+      throw new Error('Invalid file format. Please choose a valid StudyFlow JSON backup or backup code.');
+    }
   }
 
   if (!parsed || typeof parsed !== 'object') {
