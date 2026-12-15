@@ -4,6 +4,8 @@ import {
   saveTasks, isOverdue, getWeekProgress, type Task
 } from '@/lib/data';
 import { useSchedule } from '@/context/ScheduleContext';
+import { useTheme } from '@/context/ThemeContext';
+import SnowfallOverlay from './SnowfallOverlay';
 import { Clock, BookOpen, Sparkles, TrendingUp, CheckCircle2, Bell, BellOff } from 'lucide-react';
 import { requestPermission, sendLocalNotification, isNotificationSupported, subscribeToPush, isPushSupported } from '@/lib/notifications';
 import { toast } from 'sonner';
@@ -16,6 +18,7 @@ export default function DashboardView({
   onToggleTask: (id: string) => void;
 }) {
   const { getTodayClasses, getNextClass, getCurrentClass, schedule } = useSchedule();
+  const { resolvedTheme } = useTheme();
   const [now, setNow] = useState(new Date());
 
   const [notificationsEnabled, setNotificationsEnabled] = useState<boolean>(() => {
@@ -86,6 +89,7 @@ export default function DashboardView({
 
   return (
     <div className="space-y-4 animate-fade-in">
+      {resolvedTheme === 'christmas' && <SnowfallOverlay />}
       {/* Header */}
       <div className="glass-card p-5">
         <p className="text-sm text-muted-foreground">{dateStr}</p>
