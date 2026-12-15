@@ -79,7 +79,7 @@ export default function DashboardView({
     todayStart.setHours(0, 0, 0, 0);
     const todayEnd = new Date();
     todayEnd.setHours(23, 59, 59, 999);
-    return tasks.filter(t => !t.completed && new Date(t.dueDate) <= todayEnd);
+    return tasks.filter(t => !t.completed && t.dueDate && new Date(t.dueDate) <= todayEnd);
   }, [tasks]);
 
   const overdueTasks = tasks.filter(t => isOverdue(t));

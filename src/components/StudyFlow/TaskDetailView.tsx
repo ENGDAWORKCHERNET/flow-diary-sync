@@ -1,7 +1,9 @@
-import { type Task, formatTime12 } from '@/lib/data';
+import { type Task } from '@/lib/data';
 import { useTaskTimer } from '@/lib/useTaskTimer';
-import { Play, Pause, Square, Clock, CalendarDays, CheckCircle2 } from 'lucide-react';
+import { Play, Pause, Square, Clock, CalendarDays, CheckCircle2, StickyNote, Infinity as InfinityIcon, Copy, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useState } from 'react';
+import { toast } from 'sonner';
 
 interface Props {
   task: Task;
@@ -24,6 +26,19 @@ function padTimer(val: number) {
 
 export default function TaskDetailView({ task, onSaveSession, onToggleComplete }: Props) {
   const { elapsed, start, pause, stop, isRunning, isPaused } = useTaskTimer(task.id);
+  const [copied, setCopied] = useState(false);
+
+  const handleCopyDescription = async () => {
+    if (!task.description) return;
+    try {
+      await navigator.clipboard.writeText(task.description);
+      setCopied(true);
+      toast.success('Copied to clipboard');
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast.error('Could not copy');
+    }
+  };
 
   const h = Math.floor(elapsed / 3600);
   const m = Math.floor((elapsed % 3600) / 60);
@@ -39,25 +54,52 @@ export default function TaskDetailView({ task, onSaveSession, onToggleComplete }
   return (
     <div className="space-y-6">
       {/* Priority & Subject Badges */}
-      <div className="flex gap-2">
-        <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full priority-${task.priority}`}>
-          {task.priority.toUpperCase()}
-        </span>
-        <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full bg-secondary text-secondary-foreground`}>
+      <div className="flex gap-2 flex-wrap">
+        {task.kind === 'note' ? (
+          <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-primary/15 text-primary inline-flex items-center gap-1">
+            <StickyNote className="w-3 h-3" /> NOTE
+          </span>
+        ) : (
+          <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full priority-${task.priority}`}>
+            {task.priority.toUpperCase()}
+          </span>
+        )}
+        <span className="text-[10px] font-medium px-2.5 py-0.5 rounded-full bg-secondary text-secondary-foreground">
           {task.subject}
         </span>
       </div>
 
-      <div>
+      <div className="space-y-3">
         <h2 className="text-xl font-bold font-display leading-tight">{task.title}</h2>
         {task.description && (
-          <p className="text-sm text-muted-foreground mt-2">{task.description}</p>
+          <div className="relative rounded-xl bg-secondary/40 border border-border/50 p-3.5">
+            <p className="text-sm text-foreground/90 whitespace-pre-wrap break-words pr-8 leading-relaxed">
+              {task.description}
+            </p>
+            <button
+              type="button"
+              onClick={handleCopyDescription}
+              className="absolute top-2.5 right-2.5 p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors"
+              title="Copy note"
+            >
+              {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+            </button>
+          </div>
         )}
       </div>
 
       <div className="flex items-center gap-2 text-xs text-muted-foreground">
-        <CalendarDays className="w-4 h-4" />
-        Due: {new Date(task.dueDate).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
+        {task.dueDate ? (
+          <>
+            <CalendarDays className="w-4 h-4" />
+            <span>Due: {new Date(task.dueDate).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</span>
+          </>
+        ) : (
+          <>
+            <InfinityIcon className="w-4 h-4 text-primary" />
+            <span>No time limit · Saved reminder / note</span>
+          </>
+        )}
       </div>
 
       {/* Timer Section */}

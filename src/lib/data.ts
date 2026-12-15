@@ -19,9 +19,10 @@ export interface Task {
   id: string;
   title: string;
   description: string;
-  dueDate: string;
+  dueDate?: string;
   priority: 'low' | 'medium' | 'high';
   subject: string;
+  kind?: 'task' | 'note';
   completed: boolean;
   createdAt: string;
   totalTimeSpent?: number;
@@ -269,7 +270,9 @@ export function formatCountdown(minutes: number): string {
 }
 
 export function isOverdue(task: Task): boolean {
-  return !task.completed && new Date(task.dueDate) < new Date();
+  if (task.completed || !task.dueDate) return false;
+  const due = new Date(task.dueDate);
+  return !isNaN(due.getTime()) && due < new Date();
 }
 
 export function getWeekProgress(tasks: Task[]): { completed: number; total: number } {

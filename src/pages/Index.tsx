@@ -7,7 +7,7 @@ import { usePWAInstall } from '@/hooks/usePWAInstall';
 import { usePageViewTracking } from '@/hooks/usePageViewTracking';
 import { useClassReminders } from '@/hooks/useClassReminders';
 import AttendancePrompt from '@/components/StudyFlow/AttendancePrompt';
-import { Home, CalendarDays, ListChecks, ClipboardCheck, Plus, Download } from 'lucide-react';
+import { Home, CalendarDays, ListChecks, ClipboardCheck, Plus, Download, StickyNote, Infinity as InfinityIcon } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -45,13 +45,19 @@ export default function Index() {
   usePageViewTracking(tab);
 
   const availableSubjects = Array.from(
-    new Set([...schedule.map(s => s.subject).filter(Boolean), ...SUBJECTS])
+    new Set([
+      ...schedule.map(s => s.subject).filter(Boolean),
+      ...tasks.map(t => t.subject).filter(Boolean),
+      ...SUBJECTS,
+    ])
   );
 
   // Quick add form state
+  const [qKind, setQKind] = useState<'task' | 'note'>('task');
   const [qTitle, setQTitle] = useState('');
   const [qDesc, setQDesc] = useState('');
   const [qDue, setQDue] = useState('');
+  const [qNoTimeLimit, setQNoTimeLimit] = useState(false);
   const [qPriority, setQPriority] = useState<'low' | 'medium' | 'high'>('medium');
   const [qSubject, setQSubject] = useState<string>('General');
 
@@ -91,9 +97,17 @@ export default function Index() {
 
   const handleQuickAdd = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!qTitle.trim() || !qDue) return;
-    addTask({ title: qTitle.trim(), description: qDesc.trim(), dueDate: new Date(qDue).toISOString(), priority: qPriority, subject: qSubject });
-    setQTitle(''); setQDesc(''); setQDue(''); setQPriority('medium'); setQSubject(availableSubjects[0] || 'General');
+    if (!qTitle.trim()) return;
+    if (!qNoTimeLimit && !qDue) return;
+    addTask({
+      title: qTitle.trim(),
+      description: qDesc.trim(),
+      dueDate: qNoTimeLimit || !qDue ? undefined : new Date(qDue).toISOString(),
+      priority: qKind === 'note' ? 'low' : qPriority,
+      subject: qSubject.trim() || 'General',
+      kind: qKind,
+    });
+    setQTitle(''); setQDesc(''); setQDue(''); setQNoTimeLimit(false); setQKind('task'); setQPriority('medium'); setQSubject(availableSubjects[0] || 'General');
     setFabOpen(false);
   };
 
@@ -143,28 +157,84 @@ export default function Index() {
             <Plus className="w-6 h-6" />
           </button>
         </DialogTrigger>
-        <DialogContent className="rounded-2xl">
+        <DialogContent className="rounded-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="font-display">Quick Add Task</DialogTitle>
+            <DialogTitle className="font-display">
+              {qKind === 'note' ? 'Quick Add Note / Reminder' : 'Quick Add Task'}
+            </DialogTitle>
           </DialogHeader>
           <form onSubmit={handleQuickAdd} className="space-y-3 mt-2">
-            <Input placeholder="Task title" value={qTitle} onChange={e => setQTitle(e.target.value)} className="rounded-xl" required />
-            <Textarea placeholder="Description (optional)" value={qDesc} onChange={e => setQDesc(e.target.value)} className="rounded-xl resize-none" rows={2} />
-            <Input type="datetime-local" value={qDue} onChange={e => setQDue(e.target.value)} className="rounded-xl" required />
-            <div className="flex gap-2">
-              {(['low', 'medium', 'high'] as const).map(p => (
-                <button
-                  key={p}
-                  type="button"
-                  onClick={() => setQPriority(p)}
-                  className={`flex-1 py-2 rounded-xl text-xs font-semibold uppercase tracking-wide transition-colors ${
-                    qPriority === p ? `priority-${p} ring-2 ring-current/20` : 'bg-secondary text-secondary-foreground'
-                  }`}
-                >
-                  {p}
-                </button>
-              ))}
+            <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-secondary/60">
+              <button
+                type="button"
+                onClick={() => { setQKind('task'); setQNoTimeLimit(false); }}
+                className={`py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all ${
+                  qKind === 'task'
+                    ? 'bg-background text-foreground shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                <ListChecks className="w-3.5 h-3.5" /> Task
+              </button>
+              <button
+                type="button"
+                onClick={() => { setQKind('note'); setQNoTimeLimit(true); }}
+                className={`py-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all ${
+                  qKind === 'note'
+                    ? 'bg-background text-foreground shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                <StickyNote className="w-3.5 h-3.5" /> Note / Reminder
+              </button>
             </div>
+            <Input
+              placeholder={qKind === 'note' ? 'Note title (e.g. Portal password)' : 'Task title'}
+              value={qTitle}
+              onChange={e => setQTitle(e.target.value)}
+              className="rounded-xl"
+              required
+            />
+            <Textarea
+              placeholder={qKind === 'note' ? 'Write your note, password, or reminder...' : 'Description (optional)'}
+              value={qDesc}
+              onChange={e => setQDesc(e.target.value)}
+              className="rounded-xl resize-none"
+              rows={qKind === 'note' ? 4 : 2}
+            />
+            <div className="space-y-2">
+              <label className="flex items-center gap-2.5 text-xs font-medium text-muted-foreground cursor-pointer select-none px-1">
+                <input
+                  type="checkbox"
+                  checked={qNoTimeLimit}
+                  onChange={e => setQNoTimeLimit(e.target.checked)}
+                  className="rounded border-border accent-primary w-4 h-4"
+                />
+                <span className="flex items-center gap-1.5">
+                  <InfinityIcon className="w-3.5 h-3.5 text-primary" />
+                  No time limit (keep forever)
+                </span>
+              </label>
+              {!qNoTimeLimit && (
+                <Input type="datetime-local" value={qDue} onChange={e => setQDue(e.target.value)} className="rounded-xl" required />
+              )}
+            </div>
+            {qKind === 'task' && (
+              <div className="flex gap-2">
+                {(['low', 'medium', 'high'] as const).map(p => (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => setQPriority(p)}
+                    className={`flex-1 py-2 rounded-xl text-xs font-semibold uppercase tracking-wide transition-colors ${
+                      qPriority === p ? `priority-${p} ring-2 ring-current/20` : 'bg-secondary text-secondary-foreground'
+                    }`}
+                  >
+                    {p}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="space-y-1.5">
               <div className="flex gap-1.5 flex-wrap">
                 {availableSubjects.map(s => (
@@ -184,7 +254,7 @@ export default function Index() {
               </div>
               <Input
                 list="quick-task-subject-datalist"
-                placeholder="Or custom subject (e.g. Physics)"
+                placeholder="Or type category (e.g. Data Analysis, Passwords)"
                 value={qSubject}
                 onChange={e => setQSubject(e.target.value)}
                 className="rounded-xl h-10"
@@ -195,7 +265,9 @@ export default function Index() {
                 ))}
               </datalist>
             </div>
-            <Button type="submit" className="w-full rounded-xl">Add Task</Button>
+            <Button type="submit" className="w-full rounded-xl">
+              {qKind === 'note' ? 'Save Note' : 'Add Task'}
+            </Button>
           </form>
         </DialogContent>
       </Dialog>
