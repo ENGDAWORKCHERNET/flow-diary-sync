@@ -7,7 +7,8 @@ import { usePWAInstall } from '@/hooks/usePWAInstall';
 import { usePageViewTracking } from '@/hooks/usePageViewTracking';
 import { useClassReminders } from '@/hooks/useClassReminders';
 import AttendancePrompt from '@/components/StudyFlow/AttendancePrompt';
-import { Home, CalendarDays, ListChecks, ClipboardCheck, Plus, Download, StickyNote, Infinity as InfinityIcon } from 'lucide-react';
+import BackupModal from '@/components/StudyFlow/BackupModal';
+import { Home, CalendarDays, ListChecks, ClipboardCheck, Plus, Download, StickyNote, Infinity as InfinityIcon, ArrowLeftRight } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -37,6 +38,7 @@ export default function Index() {
   const { isStandalone } = usePWAInstall();
   const [fabOpen, setFabOpen] = useState(false);
   const [installPromptOpen, setInstallPromptOpen] = useState(false);
+  const [backupOpen, setBackupOpen] = useState(false);
 
   // Automatically monitor upcoming classes and trigger 15-minute reminders
   useClassReminders();
@@ -136,6 +138,14 @@ export default function Index() {
               <span>Install App</span>
             </button>
           )}
+          <button
+            onClick={() => setBackupOpen(true)}
+            className="w-9 h-9 rounded-xl glass-card flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-secondary transition-all active:scale-95"
+            title="Backup & Move Device"
+            aria-label="Backup and move device"
+          >
+            <ArrowLeftRight className="w-4 h-4" />
+          </button>
           <ThemePicker />
         </div>
       </header>
@@ -302,6 +312,9 @@ export default function Index() {
         forceOpen={installPromptOpen}
         onOpenChange={setInstallPromptOpen}
       />
+
+      {/* Backup & Device Migration Modal */}
+      <BackupModal open={backupOpen} onOpenChange={setBackupOpen} />
     </div>
   );
 }
