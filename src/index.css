@@ -315,6 +315,45 @@
     --sidebar-border: 330 45% 18%;
     --sidebar-ring: 332 100% 60%;
   }
+
+  .christmas, [data-theme="christmas"] {
+    --background: 150 38% 7%;
+    --foreground: 40 30% 96%;
+    --card: 150 32% 11%;
+    --card-foreground: 40 30% 96%;
+    --popover: 150 32% 11%;
+    --popover-foreground: 40 30% 96%;
+    --primary: 348 82% 54%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 150 26% 16%;
+    --secondary-foreground: 40 30% 96%;
+    --muted: 150 22% 18%;
+    --muted-foreground: 145 15% 68%;
+    --accent: 43 92% 55%;
+    --accent-foreground: 150 40% 8%;
+    --destructive: 0 72% 52%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 150 24% 20%;
+    --input: 150 24% 22%;
+    --ring: 348 82% 54%;
+
+    --gradient-start: 150 45% 6%;
+    --gradient-mid: 348 35% 10%;
+    --gradient-end: 152 38% 7%;
+
+    --subject-math: 348 82% 56%;
+    --subject-web: 145 65% 45%;
+    --subject-stats: 43 92% 55%;
+
+    --sidebar-background: 150 35% 8%;
+    --sidebar-foreground: 40 30% 96%;
+    --sidebar-primary: 348 82% 54%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 150 26% 16%;
+    --sidebar-accent-foreground: 40 30% 96%;
+    --sidebar-border: 150 24% 20%;
+    --sidebar-ring: 348 82% 54%;
+  }
 }
 
 @layer base {

@@ -21,6 +21,7 @@ import {
   TreePine,
   Flower2,
   Zap,
+  Gift,
 } from 'lucide-react';
 
 interface ThemeOption {
@@ -95,6 +96,13 @@ const THEME_OPTIONS: ThemeOption[] = [
     primaryHex: '#ff2a85',
     icon: Zap,
   },
+  {
+    id: 'christmas',
+    label: 'Christmas',
+    bgHex: '#0b1912',
+    primaryHex: '#e11d48',
+    icon: Gift,
+  },
 ];
 
 function getThemeIcon(theme: Theme, resolved: ResolvedTheme): typeof Sun {
@@ -116,6 +124,8 @@ function getThemeIcon(theme: Theme, resolved: ResolvedTheme): typeof Sun {
       return Flower2;
     case 'cyberpunk':
       return Zap;
+    case 'christmas':
+      return Gift;
     default:
       return Sun;
   }
