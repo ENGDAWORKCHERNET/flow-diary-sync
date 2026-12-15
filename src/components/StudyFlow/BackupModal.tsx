@@ -4,20 +4,15 @@ import {
   downloadBackupFile,
   parseBackup,
   restoreBackup,
-  serializeBackupCode,
   type StudyFlowBackup,
 } from '@/lib/backup';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
 import {
   Download,
   Upload,
-  Copy,
-  Check,
   AlertTriangle,
   CheckCircle2,
-  ClipboardPaste,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -28,9 +23,6 @@ interface BackupModalProps {
 
 export default function BackupModal({ open, onOpenChange }: BackupModalProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [copied, setCopied] = useState(false);
-  const [showPaste, setShowPaste] = useState(false);
-  const [pasteText, setPasteText] = useState('');
   const [pendingBackup, setPendingBackup] = useState<StudyFlowBackup | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -44,19 +36,6 @@ export default function BackupModal({ open, onOpenChange }: BackupModalProps) {
       });
     } catch {
       toast.error('Failed to download backup file.');
-    }
-  };
-
-  const handleCopyText = async () => {
-    try {
-      await navigator.clipboard.writeText(serializeBackupCode(currentSnapshot));
-      setCopied(true);
-      toast.success('Backup code copied', {
-        description: 'Paste it in Telegram/WhatsApp or notes, then paste it into your other device.',
-      });
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      toast.error('Could not copy to clipboard.');
     }
   };
 
@@ -76,18 +55,6 @@ export default function BackupModal({ open, onOpenChange }: BackupModalProps) {
     }
   };
 
-  const handleParsePaste = () => {
-    if (!pasteText.trim()) return;
-    try {
-      const parsed = parseBackup(pasteText.trim());
-      setPendingBackup(parsed);
-      setErrorMsg(null);
-    } catch (err) {
-      setPendingBackup(null);
-      setErrorMsg(err instanceof Error ? err.message : 'Invalid backup text.');
-    }
-  };
-
   const handleConfirmRestore = () => {
     if (!pendingBackup) return;
     const summary = restoreBackup(pendingBackup);
@@ -96,7 +63,6 @@ export default function BackupModal({ open, onOpenChange }: BackupModalProps) {
     });
     setPendingBackup(null);
     onOpenChange(false);
-    // Reload so all contexts re-read localStorage cleanly
     setTimeout(() => window.location.reload(), 300);
   };
 
@@ -104,8 +70,6 @@ export default function BackupModal({ open, onOpenChange }: BackupModalProps) {
     if (!nextOpen) {
       setPendingBackup(null);
       setErrorMsg(null);
-      setShowPaste(false);
-      setPasteText('');
     }
     onOpenChange(nextOpen);
   };
@@ -118,7 +82,7 @@ export default function BackupModal({ open, onOpenChange }: BackupModalProps) {
             Backup & Move Device
           </DialogTitle>
           <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-            Export your StudyFlow data to move to a new phone or computer, or import a backup file here.
+            Download a backup file to move your StudyFlow data to a new phone or computer, or restore from a saved file.
           </p>
         </DialogHeader>
 
@@ -137,25 +101,14 @@ export default function BackupModal({ open, onOpenChange }: BackupModalProps) {
             <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground px-0.5">
               1. Export from this device
             </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <Button
-                type="button"
-                onClick={handleExportFile}
-                className="rounded-2xl h-11 gap-2 font-semibold text-xs"
-              >
-                <Download className="w-4 h-4" />
-                Download Backup
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={handleCopyText}
-                className="rounded-2xl h-11 gap-2 font-semibold text-xs"
-              >
-                {copied ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
-                {copied ? 'Copied!' : 'Copy Backup Text'}
-              </Button>
-            </div>
+            <Button
+              type="button"
+              onClick={handleExportFile}
+              className="w-full rounded-2xl h-11 gap-2 font-semibold text-xs"
+            >
+              <Download className="w-4 h-4" />
+              Download Backup File
+            </Button>
           </div>
 
           {/* Import Section */}
@@ -172,47 +125,15 @@ export default function BackupModal({ open, onOpenChange }: BackupModalProps) {
               className="hidden"
             />
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => fileInputRef.current?.click()}
-                className="rounded-2xl h-11 gap-2 font-semibold text-xs"
-              >
-                <Upload className="w-4 h-4" />
-                Choose Backup File
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => setShowPaste(p => !p)}
-                className="rounded-2xl h-11 gap-2 font-semibold text-xs"
-              >
-                <ClipboardPaste className="w-4 h-4" />
-                {showPaste ? 'Hide Paste Box' : 'Paste Backup Text'}
-              </Button>
-            </div>
-
-            {showPaste && (
-              <div className="space-y-2 animate-fade-in">
-                <Textarea
-                  value={pasteText}
-                  onChange={e => setPasteText(e.target.value)}
-                  placeholder='Paste your StudyFlow backup code or JSON here...'
-                  rows={4}
-                  className="rounded-xl text-xs font-mono resize-none"
-                />
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={handleParsePaste}
-                  disabled={!pasteText.trim()}
-                  className="w-full rounded-xl text-xs"
-                >
-                  Check Pasted Backup
-                </Button>
-              </div>
-            )}
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => fileInputRef.current?.click()}
+              className="w-full rounded-2xl h-11 gap-2 font-semibold text-xs"
+            >
+              <Upload className="w-4 h-4" />
+              Choose Backup File
+            </Button>
 
             {errorMsg && (
               <div className="rounded-2xl p-3 bg-destructive/10 border border-destructive/30 text-destructive text-xs flex items-start gap-2">
