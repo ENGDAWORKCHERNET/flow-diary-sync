@@ -163,6 +163,54 @@ export function checkScheduleOverlap(
   return { hasOverlap: false };
 }
 
+/**
+ * Swap the day and time slot of two classes while preserving each class's own room,
+ * subject, color, and lab metadata.
+ */
+export function swapClassSlots(
+  schedule: ClassSession[],
+  idA: string,
+  idB: string
+): { success: boolean; schedule?: ClassSession[]; error?: string } {
+  if (!idA || !idB || idA === idB) {
+    return { success: false, error: 'Select two different classes to swap.' };
+  }
+
+  const classA = schedule.find(s => s.id === idA);
+  const classB = schedule.find(s => s.id === idB);
+  if (!classA || !classB) {
+    return { success: false, error: 'Could not find both classes to swap.' };
+  }
+
+  const nextA: ClassSession = {
+    ...classA,
+    day: classB.day,
+    startTime: classB.startTime,
+    endTime: classB.endTime,
+  };
+  const nextB: ClassSession = {
+    ...classB,
+    day: classA.day,
+    startTime: classA.startTime,
+    endTime: classA.endTime,
+  };
+
+  const others = schedule.filter(s => s.id !== idA && s.id !== idB);
+  const overlapA = checkScheduleOverlap(others, nextA);
+  if (overlapA.hasOverlap) {
+    return { success: false, error: overlapA.error };
+  }
+  const overlapB = checkScheduleOverlap(others, nextB);
+  if (overlapB.hasOverlap) {
+    return { success: false, error: overlapB.error };
+  }
+
+  return {
+    success: true,
+    schedule: schedule.map(s => (s.id === idA ? nextA : s.id === idB ? nextB : s)),
+  };
+}
+
 export function getTodayClasses(schedule?: ClassSession[]): ClassSession[] {
   const currentSchedule = schedule || loadSchedule();
   const today = new Date().getDay();

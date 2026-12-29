@@ -5,6 +5,7 @@ import {
   loadSchedule,
   saveSchedule,
   checkScheduleOverlap,
+  swapClassSlots,
   getTodayClasses as getTodayClassesHelper,
   getNextClass as getNextClassHelper,
   getCurrentClass as getCurrentClassHelper,
@@ -15,6 +16,8 @@ export interface ScheduleContextType {
   schedule: ClassSession[];
   addClass: (newSession: Omit<ClassSession, 'id'>) => { success: boolean; error?: string; id?: string };
   updateClass: (id: string, updatedSession: Omit<ClassSession, 'id'>) => { success: boolean; error?: string };
+  swapClasses: (idA: string, idB: string) => { success: boolean; error?: string };
+  moveClassToDay: (id: string, targetDay: number) => { success: boolean; error?: string };
   deleteClass: (id: string) => { success: boolean };
   resetToDefault: () => void;
   getTodayClasses: () => ClassSession[];
@@ -76,6 +79,39 @@ export function ScheduleProvider({ children }: { children: ReactNode }) {
     return { success: true };
   }, []);
 
+  const swapClasses = useCallback((idA: string, idB: string) => {
+    const result = swapClassSlots(schedule, idA, idB);
+    if (!result.success || !result.schedule) {
+      return { success: false, error: result.error };
+    }
+    setSchedule(result.schedule);
+    saveSchedule(result.schedule);
+    return { success: true };
+  }, [schedule]);
+
+  const moveClassToDay = useCallback((id: string, targetDay: number) => {
+    const target = schedule.find(s => s.id === id);
+    if (!target) return { success: false, error: 'Class not found.' };
+    if (target.day === targetDay) return { success: true };
+
+    const overlapResult = checkScheduleOverlap(schedule, {
+      day: targetDay,
+      startTime: target.startTime,
+      endTime: target.endTime,
+      id,
+    });
+    if (overlapResult.hasOverlap) {
+      return { success: false, error: overlapResult.error };
+    }
+
+    setSchedule(prev => {
+      const updated = prev.map(s => (s.id === id ? { ...s, day: targetDay } : s));
+      saveSchedule(updated);
+      return updated;
+    });
+    return { success: true };
+  }, [schedule]);
+
   const resetToDefault = useCallback(() => {
     setSchedule(SCHEDULE);
     saveSchedule(SCHEDULE);
@@ -97,6 +133,8 @@ export function ScheduleProvider({ children }: { children: ReactNode }) {
     schedule,
     addClass,
     updateClass,
+    swapClasses,
+    moveClassToDay,
     deleteClass,
     resetToDefault,
     getTodayClasses,
@@ -106,6 +144,8 @@ export function ScheduleProvider({ children }: { children: ReactNode }) {
     schedule,
     addClass,
     updateClass,
+    swapClasses,
+    moveClassToDay,
     deleteClass,
     resetToDefault,
     getTodayClasses,
