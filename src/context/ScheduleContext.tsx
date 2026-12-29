@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useCallback, useMemo, useEffect, type ReactNode } from 'react';
+import { createContext, useContext, useState, useCallback, useMemo, useEffect, useRef, type ReactNode } from 'react';
 import {
   type ClassSession,
   SCHEDULE,
@@ -29,6 +29,8 @@ const ScheduleContext = createContext<ScheduleContextType | undefined>(undefined
 
 export function ScheduleProvider({ children }: { children: ReactNode }) {
   const [schedule, setSchedule] = useState<ClassSession[]>(() => loadSchedule());
+  const scheduleRef = useRef(schedule);
+  scheduleRef.current = schedule;
 
   // Keep the server's push subscription record in sync whenever schedule changes
   useEffect(() => {
@@ -80,21 +82,23 @@ export function ScheduleProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const swapClasses = useCallback((idA: string, idB: string) => {
-    const result = swapClassSlots(schedule, idA, idB);
+    const result = swapClassSlots(scheduleRef.current, idA, idB);
     if (!result.success || !result.schedule) {
       return { success: false, error: result.error };
     }
+    scheduleRef.current = result.schedule;
     setSchedule(result.schedule);
     saveSchedule(result.schedule);
     return { success: true };
-  }, [schedule]);
+  }, []);
 
   const moveClassToDay = useCallback((id: string, targetDay: number) => {
-    const target = schedule.find(s => s.id === id);
+    const current = scheduleRef.current;
+    const target = current.find(s => s.id === id);
     if (!target) return { success: false, error: 'Class not found.' };
     if (target.day === targetDay) return { success: true };
 
-    const overlapResult = checkScheduleOverlap(schedule, {
+    const overlapResult = checkScheduleOverlap(current, {
       day: targetDay,
       startTime: target.startTime,
       endTime: target.endTime,
@@ -104,13 +108,12 @@ export function ScheduleProvider({ children }: { children: ReactNode }) {
       return { success: false, error: overlapResult.error };
     }
 
-    setSchedule(prev => {
-      const updated = prev.map(s => (s.id === id ? { ...s, day: targetDay } : s));
-      saveSchedule(updated);
-      return updated;
-    });
+    const updated = current.map(s => (s.id === id ? { ...s, day: targetDay } : s));
+    scheduleRef.current = updated;
+    setSchedule(updated);
+    saveSchedule(updated);
     return { success: true };
-  }, [schedule]);
+  }, []);
 
   const resetToDefault = useCallback(() => {
     setSchedule(SCHEDULE);

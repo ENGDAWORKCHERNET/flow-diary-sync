@@ -57,6 +57,8 @@ export default function ScheduleView() {
   const [dropTargetDay, setDropTargetDay] = useState<number | null>(null);
   const [touchGhost, setTouchGhost] = useState<{ x: number; y: number; label: string } | null>(null);
   const suppressNextClickRef = useRef(false);
+  const pointerPosRef = useRef<{ x: number; y: number } | null>(null);
+  const autoScrollSpeedRef = useRef(0);
 
   const handleRecordMissed = (e: React.MouseEvent, session: ClassSession) => {
     e.stopPropagation();
@@ -273,13 +275,45 @@ export default function ScheduleView() {
       return { classId: null as string | null, day: null as number | null };
     };
 
+    const computeScrollSpeed = (clientY: number) => {
+      const edgeThreshold = 96;
+      const maxSpeed = 14;
+      const vh = window.innerHeight;
+      if (clientY < edgeThreshold) {
+        const ratio = (edgeThreshold - clientY) / edgeThreshold;
+        return -Math.max(3, Math.round(ratio * maxSpeed));
+      }
+      if (clientY > vh - edgeThreshold) {
+        const ratio = (clientY - (vh - edgeThreshold)) / edgeThreshold;
+        return Math.max(3, Math.round(ratio * maxSpeed));
+      }
+      return 0;
+    };
+
+    let rafId = 0;
+    const runAutoScroll = () => {
+      const speed = autoScrollSpeedRef.current;
+      if (speed !== 0) {
+        window.scrollBy(0, speed);
+        if (pointerPosRef.current) {
+          updateHitTarget(pointerPosRef.current.x, pointerPosRef.current.y);
+        }
+      }
+      rafId = window.requestAnimationFrame(runAutoScroll);
+    };
+    rafId = window.requestAnimationFrame(runAutoScroll);
+
     const handlePointerMove = (e: PointerEvent) => {
       e.preventDefault();
+      pointerPosRef.current = { x: e.clientX, y: e.clientY };
+      autoScrollSpeedRef.current = computeScrollSpeed(e.clientY);
       setTouchGhost(prev => (prev ? { ...prev, x: e.clientX, y: e.clientY } : null));
       updateHitTarget(e.clientX, e.clientY);
     };
 
     const handlePointerEnd = (e: PointerEvent) => {
+      autoScrollSpeedRef.current = 0;
+      pointerPosRef.current = null;
       const hit = updateHitTarget(e.clientX, e.clientY);
       if (hit.classId) {
         performDropOnClass(draggedId, hit.classId);
@@ -297,11 +331,46 @@ export default function ScheduleView() {
     window.addEventListener('pointerup', handlePointerEnd);
     window.addEventListener('pointercancel', handlePointerEnd);
     return () => {
+      window.cancelAnimationFrame(rafId);
+      autoScrollSpeedRef.current = 0;
+      pointerPosRef.current = null;
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerup', handlePointerEnd);
       window.removeEventListener('pointercancel', handlePointerEnd);
     };
   }, [touchGhost !== null, draggedId, schedule]);
+
+  // Desktop HTML5 drag edge auto-scroll
+  useEffect(() => {
+    if (!draggedId || touchGhost) return;
+
+    let rafId = 0;
+    let speed = 0;
+
+    const tick = () => {
+      if (speed !== 0) window.scrollBy(0, speed);
+      rafId = window.requestAnimationFrame(tick);
+    };
+    rafId = window.requestAnimationFrame(tick);
+
+    const handleDragOverWindow = (e: DragEvent) => {
+      const edge = 96;
+      const vh = window.innerHeight;
+      if (e.clientY > 0 && e.clientY < edge) {
+        speed = -Math.max(3, Math.round(((edge - e.clientY) / edge) * 14));
+      } else if (e.clientY > vh - edge) {
+        speed = Math.max(3, Math.round(((e.clientY - (vh - edge)) / edge) * 14));
+      } else {
+        speed = 0;
+      }
+    };
+
+    window.addEventListener('dragover', handleDragOverWindow);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener('dragover', handleDragOverWindow);
+    };
+  }, [draggedId, touchGhost]);
 
   return (
     <div className="space-y-4 animate-fade-in">
