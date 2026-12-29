@@ -6,6 +6,8 @@ import {
 import { useSchedule } from '@/context/ScheduleContext';
 import { useTheme } from '@/context/ThemeContext';
 import SnowfallOverlay from './SnowfallOverlay';
+import NotificationsModal from './NotificationsModal';
+import { hasUnseenUpdate, markUpdatesSeen } from '@/lib/updates';
 import { Clock, BookOpen, Sparkles, TrendingUp, CheckCircle2, Bell, BellOff } from 'lucide-react';
 import { requestPermission, sendLocalNotification, isNotificationSupported, subscribeToPush, isPushSupported } from '@/lib/notifications';
 import { toast } from 'sonner';
@@ -24,6 +26,11 @@ export default function DashboardView({
   const [notificationsEnabled, setNotificationsEnabled] = useState<boolean>(() => {
     return isNotificationSupported() && Notification.permission === 'granted';
   });
+  const [unseenUpdate, setUnseenUpdate] = useState<boolean>(() => hasUnseenUpdate());
+  const [notifModalOpen, setNotifModalOpen] = useState<boolean>(() => hasUnseenUpdate());
+  const [notifModalMode, setNotifModalMode] = useState<'popup' | 'center'>(() =>
+    hasUnseenUpdate() ? 'popup' : 'center'
+  );
 
   useEffect(() => {
     const interval = setInterval(() => setNow(new Date()), 1000);
@@ -68,6 +75,21 @@ export default function DashboardView({
     }
   };
 
+  const handleOpenNotifications = () => {
+    markUpdatesSeen();
+    setUnseenUpdate(false);
+    setNotifModalMode('center');
+    setNotifModalOpen(true);
+  };
+
+  const handleNotifModalChange = (open: boolean) => {
+    if (!open) {
+      markUpdatesSeen();
+      setUnseenUpdate(false);
+    }
+    setNotifModalOpen(open);
+  };
+
   const timeStr = now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
   const dateStr = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 
@@ -102,11 +124,15 @@ export default function DashboardView({
           </div>
           <div className="flex items-center gap-3">
             <button 
-              onClick={handleEnableNotifications}
-              className={`p-2 rounded-xl transition-all ${notificationsEnabled ? 'text-primary bg-primary/10' : 'text-muted-foreground hover:bg-secondary'}`}
-              title={notificationsEnabled ? "Class Reminders Active (15m before class)" : "Enable Class Reminders (15m before class)"}
+              onClick={handleOpenNotifications}
+              className={`relative p-2 rounded-xl transition-all ${notificationsEnabled ? 'text-primary bg-primary/10' : 'text-muted-foreground hover:bg-secondary'}`}
+              title="Notifications & What's New"
+              aria-label="Notifications and updates"
             >
               {notificationsEnabled ? <Bell className="w-4 h-4 fill-primary/20" /> : <BellOff className="w-4 h-4" />}
+              {unseenUpdate && (
+                <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-500 ring-2 ring-background" />
+              )}
             </button>
             <div className="flex flex-col items-end">
               <div className="flex items-center gap-1.5 text-primary">
@@ -272,6 +298,14 @@ export default function DashboardView({
           <p className="text-sm italic text-muted-foreground leading-relaxed">{quote}</p>
         </div>
       </div>
+
+      <NotificationsModal
+        open={notifModalOpen}
+        onOpenChange={handleNotifModalChange}
+        mode={notifModalMode}
+        notificationsEnabled={notificationsEnabled}
+        onEnableReminders={handleEnableNotifications}
+      />
     </div>
   );
 }
